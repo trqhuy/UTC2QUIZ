@@ -91,13 +91,20 @@ export interface PlayerRegistrationPayload {
   attemptNumber?: number;
 }
 
+export interface PlayerPersonalAnswerView {
+  questionId: string;
+  choice: OptionKey;
+  responseMs: number;
+  isCorrect?: boolean;
+}
+
 export interface PlayerPersonalState {
   playerId: string;
-  score: number;
-  correctCount: number;
-  totalResponseMs: number;
+  score: number | null;
+  correctCount: number | null;
+  totalResponseMs: number | null;
   rank: number | null;
-  currentAnswer: PlayerAnswerRecord | null;
+  currentAnswer: PlayerPersonalAnswerView | null;
 }
 
 export interface AdminStatePayload {

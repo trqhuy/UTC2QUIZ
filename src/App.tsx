@@ -98,6 +98,31 @@ export default function App() {
     setSelectedChoice(null);
   }, [currentQuestionId]);
 
+  // Sync final personal score/rank when entering FINISHED, and clear stale personal score on LOBBY
+  useEffect(() => {
+    if (snapshot.phase === 'LOBBY') {
+      setPersonalState(null);
+      return;
+    }
+    if (snapshot.phase !== 'FINISHED') return;
+    const playerId = registrationRef.current?.payload?.id;
+    if (!playerId) return;
+
+    const sent = wsSend({ type: 'player:identify', playerId });
+    if (!sent) {
+      fetch(`/api/state?playerId=${encodeURIComponent(playerId)}`)
+        .then((res) => (res.ok ? res.json() : null))
+        .then((data) => {
+          if (data?.personalState) {
+            setPersonalState(data.personalState);
+          }
+        })
+        .catch(() => {
+          // Will resync on reconnect or polling
+        });
+    }
+  }, [snapshot.phase, wsSend]);
+
   // If Admin resets and clears players, detect if server wiped player record on Lobby
   useEffect(() => {
     if (

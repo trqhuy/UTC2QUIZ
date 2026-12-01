@@ -299,14 +299,34 @@ function getPersonalState(playerId: string): PlayerPersonalState | null {
   const q = currentQuestionIndex >= 0 && currentQuestionIndex < questions.length
     ? questions[currentQuestionIndex]
     : null;
-  const rankMap = phase === 'FINISHED' ? computeAllRanks() : null;
+  const rawAnswer = q ? player.answers[q.id] ?? null : null;
+
+  if (phase === 'FINISHED') {
+    const rankMap = computeAllRanks();
+    return {
+      playerId: player.id,
+      score: player.score,
+      correctCount: player.correctCount,
+      totalResponseMs: player.totalResponseMs,
+      rank: rankMap.get(player.id) ?? null,
+      currentAnswer: null,
+    };
+  }
+
   return {
     playerId: player.id,
-    score: player.score,
-    correctCount: player.correctCount,
-    totalResponseMs: player.totalResponseMs,
-    rank: rankMap ? rankMap.get(player.id) ?? null : null,
-    currentAnswer: q ? player.answers[q.id] ?? null : null,
+    score: null,
+    correctCount: null,
+    totalResponseMs: null,
+    rank: null,
+    currentAnswer: rawAnswer
+      ? {
+          questionId: rawAnswer.questionId,
+          choice: rawAnswer.choice,
+          responseMs: rawAnswer.responseMs,
+          ...(phase === 'REVEAL' ? { isCorrect: rawAnswer.isCorrect } : {}),
+        }
+      : null,
   };
 }
 

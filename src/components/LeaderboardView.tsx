@@ -39,7 +39,7 @@ export function LeaderboardView({
             </h1>
           </div>
 
-          {registration && personalState && (
+          {registration && (
             <div className="bg-[#1b0f3e] border border-[#FBD534]/40 rounded-2xl px-5 py-3.5 flex items-center gap-5 shrink-0">
               <div>
                 <span className="block text-xs text-[#FEEFE0]/65">Thành tích của bạn</span>
@@ -48,13 +48,19 @@ export function LeaderboardView({
                 </span>
               </div>
               <div className="text-right font-mono tabular-nums">
-                <span className="block text-sm font-bold text-[#FBD534]">
-                  Hạng #{personalState.rank ?? '—'} · {personalState.score} điểm
-                </span>
-                <span className="block text-xs text-[#FEEFE0]/75">
-                  Đúng {personalState.correctCount}/{snapshot.totalQuestions} ·{' '}
-                  {(personalState.totalResponseMs / 1000).toFixed(2)}s
-                </span>
+                {personalState && personalState.score !== null ? (
+                  <>
+                    <span className="block text-sm font-bold text-[#FBD534]">
+                      Hạng #{personalState.rank ?? '—'} · {personalState.score} điểm
+                    </span>
+                    <span className="block text-xs text-[#FEEFE0]/75">
+                      Đúng {personalState.correctCount ?? 0}/{snapshot.totalQuestions} ·{' '}
+                      {((personalState.totalResponseMs ?? 0) / 1000).toFixed(2)}s
+                    </span>
+                  </>
+                ) : (
+                  <span className="block text-xs text-[#FBD534]">Đang tổng hợp điểm...</span>
+                )}
               </div>
             </div>
           )}

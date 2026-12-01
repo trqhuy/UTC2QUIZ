@@ -75,6 +75,17 @@ export function QuizStageView({
   const totalDurationMs = question.durationSeconds * 1000;
   const remainingSec = Math.max(0, Math.ceil(remainingMs / 1000));
   const progressRatio = isReveal ? 0 : Math.max(0, Math.min(100, (remainingMs / totalDurationMs) * 100));
+  const isUserCorrect =
+    isReveal && activeChoice !== null && snapshot.revealData?.correctOption === activeChoice;
+  const statusLabel = isReveal
+    ? activeChoice
+      ? isUserCorrect
+        ? 'Đúng'
+        : 'Sai'
+      : 'Hết giờ'
+    : activeChoice
+    ? `Đã chọn ${activeChoice}`
+    : 'Chưa chọn';
 
   const renderOptionCard = (key: OptionKey) => {
     const text = question.options[key];
@@ -162,7 +173,7 @@ export function QuizStageView({
         isPhone ? 'p-4' : isTablet ? 'p-6' : 'p-8'
       }`}
     >
-      {/* Top Question Counter & Synchronized Timer (matching reference screenshot) */}
+      {/* Top Question Counter & Synchronized Timer */}
       <div className="flex items-center justify-between gap-4 mb-3">
         <span className="font-display font-bold text-sm sm:text-base text-[#271756]">
           Câu {question.order}/{question.totalQuestions}
@@ -197,7 +208,7 @@ export function QuizStageView({
         {question.prompt}
       </h2>
 
-      {/* Options Grid: Phone = 1 col stack, Tablet = 2x2 grid, Desktop = 1 or 2 cols */}
+      {/* Options Grid: Phone = 1 col stack, Tablet = 2x2 grid, Desktop = 1 col */}
       <div
         className={
           isPhone
@@ -210,15 +221,14 @@ export function QuizStageView({
         {OPTION_KEYS.map(renderOptionCard)}
       </div>
 
-      {/* Feedback Banner after locking choice or reveal */}
+      {/* Feedback Banner after locking choice or reveal (no point leakage) */}
       <div className="mt-5 pt-4 border-t border-[#271756]/10 flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm">
         {isReveal ? (
           <div className="flex items-center gap-2 font-semibold">
-            {personalState?.currentAnswer?.isCorrect ? (
+            {isUserCorrect ? (
               <span className="inline-flex items-center gap-1.5 text-emerald-700">
                 <CheckCircle2 className="w-4 h-4" />
-                Chính xác (+{personalState.currentAnswer.pointsAwarded} điểm ·{' '}
-                {(personalState.currentAnswer.responseMs / 1000).toFixed(2)}s)
+                Chính xác · Đáp án đúng là {snapshot.revealData?.correctOption}
               </span>
             ) : activeChoice ? (
               <span className="inline-flex items-center gap-1.5 text-red-700">
@@ -258,10 +268,10 @@ export function QuizStageView({
   if (isPhone) {
     return (
       <div className="w-full px-3.5 py-4 flex-1 flex flex-col justify-between gap-3">
-        <div className="flex items-center justify-between text-xs text-[#FEEFE0]/85 px-1">
+        <div className="flex items-center justify-between gap-3 text-xs text-[#FEEFE0]/85 px-1">
           <span className="truncate font-medium">{registration.payload.fullName}</span>
           <span className="font-mono font-bold text-[#FBD534] tabular-nums shrink-0">
-            {personalState?.score ?? 0} điểm
+            Câu {question.order}/{question.totalQuestions} · {statusLabel}
           </span>
         </div>
         {quizCard}
@@ -273,13 +283,13 @@ export function QuizStageView({
   if (isTablet) {
     return (
       <div className="w-full max-w-3xl mx-auto px-6 py-6 flex-1 flex flex-col justify-center gap-4">
-        <div className="flex items-center justify-between text-sm text-[#FEEFE0]/90 px-1">
-          <span>
+        <div className="flex items-center justify-between gap-4 text-sm text-[#FEEFE0]/90 px-1">
+          <span className="truncate">
             Thí sinh: <strong className="text-white">{registration.payload.fullName}</strong> ·{' '}
             {registration.payload.desiredMajor}
           </span>
-          <span className="font-mono font-bold text-[#FBD534] tabular-nums">
-            Điểm: {personalState?.score ?? 0}
+          <span className="font-mono font-bold text-[#FBD534] tabular-nums shrink-0">
+            Câu {question.order}/{question.totalQuestions} · {statusLabel}
           </span>
         </div>
         {quizCard}
@@ -306,15 +316,15 @@ export function QuizStageView({
 
           <div className="grid grid-cols-2 gap-3 border-t border-b border-[#FEEFE0]/12 py-4">
             <div>
-              <span className="block text-xs text-[#FEEFE0]/60">Điểm hiện tại</span>
+              <span className="block text-xs text-[#FEEFE0]/60">Tiến độ câu hỏi</span>
               <span className="font-mono font-bold text-2xl text-[#FBD534] tabular-nums">
-                {personalState?.score ?? 0}
+                {question.order}/{question.totalQuestions}
               </span>
             </div>
             <div>
-              <span className="block text-xs text-[#FEEFE0]/60">Tổng thời gian đúng</span>
-              <span className="font-mono font-bold text-2xl text-[#FEEFE0] tabular-nums">
-                {((personalState?.totalResponseMs ?? 0) / 1000).toFixed(2)}s
+              <span className="block text-xs text-[#FEEFE0]/60">Trạng thái câu này</span>
+              <span className="font-display font-bold text-lg text-[#FEEFE0] block mt-0.5 truncate">
+                {statusLabel}
               </span>
             </div>
           </div>
@@ -327,10 +337,8 @@ export function QuizStageView({
               </span>
             </div>
             <div className="flex justify-between">
-              <span>Số câu đúng</span>
-              <span className="font-mono tabular-nums font-semibold text-[#FEEFE0]">
-                {personalState?.correctCount ?? 0} / {question.totalQuestions}
-              </span>
+              <span>Công bố điểm</span>
+              <span className="font-semibold text-[#FEEFE0]">Màn hình vinh danh</span>
             </div>
             <div className="flex justify-between">
               <span>Đồng bộ hồ sơ</span>
