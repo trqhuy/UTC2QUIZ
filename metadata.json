@@ -1,0 +1,8 @@
+{
+  "name": "UTC2 Live Quiz Arena",
+  "description": "Đấu trường trắc nghiệm trực tuyến đồng bộ cho 500 người chơi tại Trường Đại học Giao thông Vận tải - Phân hiệu tại TP. Hồ Chí Minh (UTC2).",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
