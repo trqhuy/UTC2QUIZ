@@ -328,11 +328,25 @@ function buildRevealData(q: Question): RevealData {
   };
 }
 
+let broadcastTimer: NodeJS.Timeout | null = null;
+
 function emitBroadcast() {
+  if (broadcastTimer) {
+    clearTimeout(broadcastTimer);
+    broadcastTimer = null;
+  }
   parentPort?.postMessage({
     type: 'broadcast:snapshot',
     snapshot: getSnapshot(),
   });
+}
+
+function scheduleBroadcast() {
+  if (broadcastTimer) return;
+  broadcastTimer = setTimeout(() => {
+    broadcastTimer = null;
+    emitBroadcast();
+  }, 250);
 }
 
 function startQuestionAt(index: number) {
@@ -457,7 +471,7 @@ async function handleAction(action: string, payload: any): Promise<any> {
       };
       players.set(id, record);
       schedulePersist();
-      emitBroadcast();
+      scheduleBroadcast();
       return { ok: true, playerId: id, serverNowMs: Date.now(), deduplicated: false };
     }
 
@@ -473,7 +487,7 @@ async function handleAction(action: string, payload: any): Promise<any> {
         if (rec) {
           rec.connected = connected;
         }
-        emitBroadcast();
+        scheduleBroadcast();
       }
       return { ok: true };
     }
